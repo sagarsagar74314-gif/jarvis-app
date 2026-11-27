@@ -499,38 +499,5 @@ public class MainActivity extends Activity {
             }
             return "यह ऐप नहीं मिला: " + name;
         }
-     return gemini(raw);              }
-      }  
-    if (w.matches("search|खोजो|सर्च")) {
-                go(new Intent(Intent.ACTION_VIEW,
-                    Uri.parse("https://www.google.com/search?q=" + q)));
-                return "गूगल पर खोज रहा हूँ: " + p[1];
-            }
-        if (has(s, "open", "kholo", "khol", "खोल", "start")) {
-            StringBuilder sb = new StringBuilder();
-            for (String t : s.split("\\s+")) if (!REM.contains(t)) sb.append(t).append(" ");
-            String name = sb.toString().trim();
-            for (String[] a : AL) name = name.replace(a[0], a[1]);
-            PackageManager pm = getPackageManager();
-            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
-            for (ResolveInfo ri : pm.queryIntentActivities(main, 0)) {
-                String label = ri.loadLabel(pm).toString().toLowerCase(Locale.ROOT);
-                if (!name.isEmpty() && (label.contains(name)
-                        || ri.activityInfo.packageName.toLowerCase(Locale.ROOT).contains(name))) {
-                    Intent li = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
-                    if (li != null) {
-                        go(li);
-                        return label + " खोल रहा हूँ।";
-                    }
-                }
-            }
-            return "यह ऐप नहीं मिला: " + name;
-        }
-        return gemini(raw);
-    }
-}
-}
-
-}
-
+     
 
