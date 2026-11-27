@@ -45,11 +45,12 @@ public class MainActivity extends Activity {
     int pos;
 
     static final List<String> REM = Arrays.asList("kholo", "khol", "open",
-            "खोलो", "खोल", "चालू", "start", "karo", "करो", "app", "ऐप", "को");
+        "खोलो", "खोल", "चालू", "start", "karo", "करो", "app", "ऐप");
+
     static final String[][] AL = {{"यूट्यूब", "youtube"}, {"व्हाट्सएप", "whatsapp"},
-            {"इंस्टाग्राम", "instagram"}, {"फेसबुक", "facebook"}, {"क्रोम", "chrome"},
-            {"कैमरा", "camera"}, {"सेटिंग", "settings"}, {"कैलकुलेटर", "calculator"},
-            {"जीमेल", "gmail"}, {"मैप", "maps"}, {"टेलीग्राम", "telegram"}};
+        {"इंस्टाग्राम", "instagram"}, {"फेसबुक", "facebook"}, {"क्रोम", "chrome"},
+        {"कैमरा", "camera"}, {"सेटिंग", "settings"}, {"कैलकुलेटर", "calculator"},
+        {"जीमेल", "gmail"}, {"मैप", "maps"}, {"टेलीग्राम", "telegram"}};
 
     @Override
     protected void onCreate(Bundle b) {
@@ -71,7 +72,7 @@ public class MainActivity extends Activity {
         send.setText("भेजो");
         Button mic = new Button(this);
         mic.setText("🎤 बोलिए");
-        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(sv, new LinearLayout.LayoutParams(-1, 0, 1));
         root.addView(in);
         root.addView(send);
         root.addView(mic);
@@ -84,17 +85,16 @@ public class MainActivity extends Activity {
         mic.setOnClickListener(v -> {
             Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
             i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
             try {
                 startActivityForResult(i, 1);
             } catch (Exception e) {
-                out.setText("आपके फ़ोन में बोलकर लिखने की सुविधा नहीं मिली।");
+                out.setText("आपके फ़ोन में बोलकर लिखने की सुविधा नहीं है।");
             }
         });
     }
-
-    @Override
+        @Override
     protected void onActivityResult(int rc, int res, Intent d) {
         super.onActivityResult(rc, res, d);
         if (rc == 1 && res == RESULT_OK && d != null) {
@@ -117,7 +117,7 @@ public class MainActivity extends Activity {
             String f = r.replace("*", "");
             runOnUiThread(() -> out.setText(shown + "\n\n" + f));
             tts.speak(f.length() > 3500 ? f.substring(0, 3500) : f,
-                    TextToSpeech.QUEUE_FLUSH, null, "j");
+                TextToSpeech.QUEUE_FLUSH, null, "j");
         }).start();
     }
 
@@ -144,7 +144,7 @@ public class MainActivity extends Activity {
             c.getOutputStream().write(body.getBytes("UTF-8"));
         }
         BufferedReader br = new BufferedReader(
-                new InputStreamReader(c.getInputStream(), "UTF-8"));
+            new InputStreamReader(c.getInputStream(), "UTF-8"));
         StringBuilder sb = new StringBuilder();
         String l;
         while ((l = br.readLine()) != null) sb.append(l).append("\n");
@@ -152,21 +152,20 @@ public class MainActivity extends Activity {
     }
 
     String clean(String t) {
-        return t.replace("<![CDATA[", "").replace("]]>", "").replace("&amp;", "&")
-                .replace("&quot;", "\"").replace("&#39;", "'")
-                .replace("&lt;", "<").replace("&gt;", ">").trim();
+        return t.replace("<![CDATA[", "").replace("]]>", "")
+            .replace("&quot;", "\"").replace("&#39;", "'")
+            .replace("&lt;", "<").replace("&gt;", ">").trim();
     }
 
     List<String> rd(String f) {
         try {
             return new ArrayList<>(Files.readAllLines(
-                    new File(getFilesDir(), f).toPath(), StandardCharsets.UTF_8));
+                new File(getFilesDir(), f).toPath(), StandardCharsets.UTF_8));
         } catch (Exception e) {
             return new ArrayList<>();
         }
     }
-
-    void wr(String f, List<String> l) throws Exception {
+        void wr(String f, List<String> l) throws Exception {
         Files.write(new File(getFilesDir(), f).toPath(), l, StandardCharsets.UTF_8);
     }
 
@@ -207,11 +206,11 @@ public class MainActivity extends Activity {
 
     String hisab(String s) {
         ex = s.replaceAll("[^0-9+\\-*/().]", "");
-        if (ex.isEmpty()) return "हिसाब बोलिए, जैसे: calculate 5+3*2";
+        if (ex.isEmpty()) return "हिसाब बोलिए, जैसे: calculate 45*12";
         try {
             pos = 0;
             double v = parseExpr();
-            if (Double.isInfinite(v) || Double.isNaN(v)) return "इसका जवाब नहीं निकलता।";
+            if (Double.isInfinite(v) || Double.isNaN(v)) return "0 से भाग नहीं होता।";
             return "जवाब: " + (v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v));
         } catch (Exception e) {
             return "हिसाब में गड़बड़ है।";
@@ -221,7 +220,7 @@ public class MainActivity extends Activity {
     String pehla(String q) {
         try {
             String h = http("https://www.youtube.com/results?search_query="
-                    + URLEncoder.encode(q, "UTF-8"), null);
+                + URLEncoder.encode(q, "UTF-8"), null);
             Matcher m = Pattern.compile("\"videoId\":\"([\\w-]{11})\"").matcher(h);
             if (m.find()) return m.group(1);
         } catch (Exception e) {
@@ -231,18 +230,18 @@ public class MainActivity extends Activity {
     }
 
     String khabar(String s) throws Exception {
-        List<String> rm = Arrays.asList("news", "khabar", "खबर", "समाचार", "batao",
-                "बताओ", "ki", "की", "ka", "का", "ke", "के", "bare", "बारे",
-                "mein", "में", "about");
+        List<String> rm = Arrays.asList("news", "khabar", "खबर", "समाचार",
+            "बताओ", "ki", "की", "ka", "का", "ke", "के", "bare", "बारे",
+            "mein", "में", "about");
         StringBuilder sb = new StringBuilder();
         for (String t : s.split("\\s+")) if (!rm.contains(t)) sb.append(t).append(" ");
         String topic = sb.toString().trim();
-        String url = topic.isEmpty()
-                ? "https://news.google.com/rss?hl=hi&gl=IN&ceid=IN:hi"
-                : "https://news.google.com/rss/search?q=" + URLEncoder.encode(topic, "UTF-8")
+                String url = topic.isEmpty()
+            ? "https://news.google.com/rss?hl=hi&gl=IN"
+            : "https://news.google.com/rss/search?q=" + URLEncoder.encode(topic, "UTF-8")
                 + "&hl=hi&gl=IN&ceid=IN:hi";
         String x = http(url, null);
-        Matcher m = Pattern.compile("<item>.*?<title>(.*?)</title>", Pattern.DOTALL).matcher(x);
+        Matcher m = Pattern.compile("<item>.*?<title>(.*?)</title>").matcher(x);
         StringBuilder r = new StringBuilder();
         int n = 0;
         while (m.find() && n < 5) {
@@ -256,12 +255,13 @@ public class MainActivity extends Activity {
         for (String lang : new String[]{"hi", "en"}) {
             try {
                 String u = "https://" + lang + ".wikipedia.org/w/api.php?action=query"
-                        + "&prop=extracts&exintro=1&explaintext=1&exchars=500"
-                        + "&generator=search&gsrlimit=1&format=json&gsrsearch="
-                        + URLEncoder.encode(q, "UTF-8");
+                    + "&prop=extracts&exintro=1&explaintext=1"
+                    + "&generator=search&gsrlimit=1&format=json&gsrsearch="
+                    + URLEncoder.encode(q, "UTF-8");
                 JSONObject pages = new JSONObject(http(u, null))
-                        .getJSONObject("query").getJSONObject("pages");
-                JSONObject p = pages.getJSONObject(pages.keys().next());
+                    .getJSONObject("query").getJSONObject("pages");
+                String firstKey = pages.keys().next();
+                JSONObject p = pages.getJSONObject(firstKey);
                 return p.getString("title") + ": " + p.getString("extract");
             } catch (Exception e) {
                 // अगली भाषा आज़माएँ
@@ -272,9 +272,14 @@ public class MainActivity extends Activity {
 
     String anuvad(String t) throws Exception {
         boolean hindi = false;
-        for (char c : t.toCharArray()) if (c >= 0x0900 && c <= 0x097F) hindi = true;
+        for (char c : t.toCharArray()) {
+            if (c >= 0x0900 && c <= 0x097F) {
+                hindi = true;
+                break;
+            }
+        }
         String u = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
-                + (hindi ? "en" : "hi") + "&dt=t&q=" + URLEncoder.encode(t, "UTF-8");
+            + (hindi ? "en" : "hi") + "&dt=t&q=" + URLEncoder.encode(t, "UTF-8");
         JSONArray a = new JSONArray(http(u, null)).getJSONArray(0);
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < a.length(); i++) sb.append(a.getJSONArray(i).getString(0));
@@ -282,8 +287,8 @@ public class MainActivity extends Activity {
     }
 
     String mausam(String s) throws Exception {
-        List<String> rm = Arrays.asList("weather", "मौसम", "kaisa", "hai", "बताओ",
-                "batao", "in", "का", "ka");
+        List<String> rm = Arrays.asList("weather", "मौसम", "ka", "की", "के",
+            "batao", "in", "का", "ki");
         StringBuilder sb = new StringBuilder();
         for (String t : s.split("\\s+")) if (!rm.contains(t)) sb.append(t).append(" ");
         String city = sb.toString().trim();
@@ -293,9 +298,9 @@ public class MainActivity extends Activity {
 
     String bhav(String s) throws Exception {
         String c = has(s, "euro", "यूरो") ? "EUR" : has(s, "pound", "पाउंड") ? "GBP" : "USD";
-        JSONObject o = new JSONObject(http("https://open.er-api.com/v6/latest/" + c, null));
+        JSONObject o = new JSONObject(http("https://api.exchangerate-api.com/v4/latest/" + c, null));
         return "1 " + c + " = ₹" + String.format(Locale.ENGLISH, "%.2f",
-                o.getJSONObject("rates").getDouble("INR"));
+            o.getJSONObject("rates").getDouble("INR"));
     }
 
     String todo(String raw) throws Exception {
@@ -305,11 +310,12 @@ public class MainActivity extends Activity {
         if (b.isEmpty() || bl.equals("dikhao") || bl.equals("list") || bl.equals("दिखाओ")) {
             if (l.isEmpty()) return "टू-डू लिस्ट खाली है।";
             StringBuilder sb = new StringBuilder();
-            for (int i = 0; i < l.size(); i++)
+            for (int i = 0; i < l.size(); i++) {
                 sb.append(i + 1).append(". ").append(l.get(i)).append("\n");
+            }
             return sb.toString().trim();
         }
-        if (bl.startsWith("hatao") || bl.startsWith("हटाओ") || bl.startsWith("done")) {
+        if (bl.startsWith("hatao") || bl.startsWith("हटाओ") || bl.startsWith("remove")) {
             Matcher m = Pattern.compile("\\d+").matcher(bl);
             if (m.find()) {
                 int n = Integer.parseInt(m.group());
@@ -325,18 +331,18 @@ public class MainActivity extends Activity {
         wr("todo.txt", l);
         return "जोड़ लिया: " + b;
     }
-
-    String note(String raw, String s) throws Exception {
+        String note(String raw, String s) throws Exception {
         List<String> l = rd("notes.txt");
         String[] p = raw.trim().split("\\s+", 2);
-        boolean show = s.startsWith("notes") || s.startsWith("नोट्स") || p.length < 2
-                || has(s, "dikhao", "दिखाओ");
+        boolean show = s.startsWith("notes") || s.startsWith("नोट्स")
+            || has(s, "dikhao", "दिखाओ");
         if (show) {
             if (l.isEmpty()) return "कोई नोट नहीं है।";
             StringBuilder sb = new StringBuilder();
             for (String x : l) sb.append("- ").append(x).append("\n");
             return sb.toString().trim();
         }
+        if (p.length < 2) return "नोट लिखिए, जैसे: note दूध लेना है";
         l.add(p[1]);
         wr("notes.txt", l);
         return "नोट सेव हो गया।";
@@ -344,7 +350,7 @@ public class MainActivity extends Activity {
 
     String gemini(String q) throws Exception {
         String key = getSharedPreferences("j", MODE_PRIVATE).getString("gk", "");
-        if (key.isEmpty()) return "पहले Gemini key डालिए। लिखिए: key आपकी-key";
+        if (key.isEmpty()) return "पहले Gemini key डालिए। लिखिए: key अपनी_API_KEY";
         hist.add(new String[]{"user", q});
         JSONArray cs = new JSONArray();
         int st = Math.max(0, hist.size() - 7);
@@ -356,17 +362,18 @@ public class MainActivity extends Activity {
             cs.put(c);
         }
         JSONObject body = new JSONObject();
-        body.put("system_instruction", new JSONObject().put("parts",
-                new JSONArray().put(new JSONObject().put("text", "छोटा जवाब हिंदी में दो।"))));
+        body.put("system_instruction", new JSONObject()
+            .put("parts", new JSONArray().put(new JSONObject()
+                .put("text", "तुम Jarvis हो, एक मददगार हिंदी असिस्टेंट। छोटा और साफ जवाब दो।"))));
         body.put("contents", cs);
-        for (String m : new String[]{"gemini-flash-latest", "gemini-flash-lite-latest",
+        for (String m : new String[]{"gemini-flash-latest",
                 "gemini-3.5-flash", "gemini-3.6-flash"}) {
             try {
                 String x = http("https://generativelanguage.googleapis.com/v1beta/models/"
-                        + m + ":generateContent?key=" + key, body.toString());
-                String t = new JSONObject(x).getJSONArray("candidates").getJSONObject(0)
-                        .getJSONObject("content").getJSONArray("parts")
-                        .getJSONObject(0).getString("text");
+                    + m + ":generateContent?key=" + key, body.toString());
+                String t = new JSONObject(x).getJSONArray("candidates")
+                    .getJSONObject(0).getJSONObject("content").getJSONArray("parts")
+                    .getJSONObject(0).getString("text");
                 hist.add(new String[]{"model", t});
                 return t;
             } catch (Exception e) {
@@ -376,50 +383,52 @@ public class MainActivity extends Activity {
         hist.remove(hist.size() - 1);
         return "अभी Gemini व्यस्त है, थोड़ी देर बाद फिर कोशिश कीजिए।";
     }
-
-    String jawab(String raw, String s) throws Exception {
+        String jawab(String raw, String s) throws Exception {
         if (s.startsWith("key ")) {
             getSharedPreferences("j", MODE_PRIVATE).edit()
-                    .putString("gk", raw.trim().split("\\s+", 2)[1].trim()).apply();
+                .putString("gk", raw.trim().split("\\s+", 2)[1].trim()).apply();
             return "Gemini key सेव हो गई।";
         }
-        if (s.startsWith("calculate ") || s.startsWith("calc ") || s.startsWith("हिसाब"))
+        if (s.startsWith("calculate ") || s.startsWith("calc ") || s.startsWith("हिसाब ")) {
             return hisab(s);
+        }
         if (s.startsWith("todo")) return todo(raw);
         if (s.startsWith("note") || s.startsWith("नोट")) return note(raw, s);
         if (has(s, "news", "khabar", "खबर", "समाचार")) return khabar(s);
-        if (s.startsWith("wiki ") || s.startsWith("jankari ") || s.startsWith("जानकारी "))
+        if (s.startsWith("wiki ") || s.startsWith("jankari ") || s.startsWith("जानकारी ")) {
             return wiki(raw.trim().split("\\s+", 2)[1]);
-        if (s.startsWith("translate ") || s.startsWith("anuvad ") || s.startsWith("अनुवाद "))
+        }
+        if (s.startsWith("translate ") || s.startsWith("anuvad ") || s.startsWith("अनुवाद ")) {
             return anuvad(raw.trim().split("\\s+", 2)[1]);
+        }
         if (has(s, "weather", "मौसम")) return mausam(s);
         if (has(s, "dollar", "डॉलर", "euro", "यूरो", "pound", "पाउंड")
-                && has(s, "rate", "bhav", "भाव", "रेट")) return bhav(s);
-
-        if (has(s, "time", "समय", "टाइम") && s.length() < 25)
+                && has(s, "rate", "bhav", "भाव", "रेट")) {
+            return bhav(s);
+        }
+        if (has(s, "time", "समय", "टाइम") && s.length() < 25) {
             return "अभी समय है " + new SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(new Date());
-        if (has(s, "date", "तारीख") && s.length() < 25 && !s.contains("update"))
+        }
+        if (has(s, "date", "तारीख") && s.length() < 25 && !s.contains("update")) {
             return "आज की तारीख " + new SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH).format(new Date());
-
-        if (has(s, "torch", "टॉर्च", "flashlight", "फ्लैशलाइट")) {
+        }
+        if (has(s, "torch", "टॉर्च", "flashlight", "फ़्लैशलाइट")) {
             boolean on = has(s, " on", "चालू", "जला") ? true : (has(s, "off", "बंद", "बुझा") ? false : !torch);
             CameraManager cm = (CameraManager) getSystemService(CAMERA_SERVICE);
             cm.setTorchMode(cm.getCameraIdList()[0], on);
             torch = on;
             return on ? "टॉर्च चालू।" : "टॉर्च बंद।";
         }
-
         if (has(s, "volume", "वॉल्यूम", "आवाज")) {
             AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
             boolean up = has(s, "up", "बढ़ा", "ज्यादा", "ज़्यादा", "increase");
             boolean down = has(s, "down", "कम", "घटा", "decrease");
             if (!up && !down) return "आवाज़ बढ़ानी है या कम करनी?";
             am.adjustStreamVolume(AudioManager.STREAM_MUSIC,
-                    up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
-                    AudioManager.FLAG_SHOW_UI);
+                up ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER,
+                AudioManager.FLAG_SHOW_UI);
             return up ? "आवाज़ बढ़ा दी।" : "आवाज़ कम कर दी।";
         }
-
         if (has(s, "alarm", "अलार्म")) {
             Matcher m = Pattern.compile("\\d+").matcher(s);
             int h = -1, mi = 0;
@@ -428,40 +437,103 @@ public class MainActivity extends Activity {
             if (h < 0 || h > 23 || mi > 59) return "समय बताइए, जैसे: alarm 6 30";
             if (h < 12 && has(s, "pm", "शाम", "रात", "दोपहर", "shaam", "raat")) h += 12;
             Intent i = new Intent(AlarmClock.ACTION_SET_ALARM)
-                    .putExtra(AlarmClock.EXTRA_HOUR, h)
-                    .putExtra(AlarmClock.EXTRA_MINUTES, mi)
-                    .putExtra(AlarmClock.EXTRA_SKIP_UI, true);
+                .putExtra(AlarmClock.EXTRA_HOUR, h)
+                .putExtra(AlarmClock.EXTRA_MINUTES, mi)
+                .putExtra(AlarmClock.EXTRA_SKIP_UI, true);
             go(i);
             return "अलार्म सेट: " + h + ":" + (mi < 10 ? "0" : "") + mi;
         }
-
         Matcher nm = Pattern.compile("\\d{10}").matcher(s.replace(" ", ""));
         if (has(s, "message", "मैसेज") && nm.find()) {
             String num = nm.group();
-            String text = raw.replaceAll("(?i)message|मैसेज", "").replaceAll("\\d[\\d ]{8,}\\d", "").trim();
+            String text = raw.replaceAll("(?i)message|मैसेज", "")
+                .replaceAll("\\d[\\d\\s-]{8,}\\d", "").trim();
             go(new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/91" + num
-                    + "?text=" + URLEncoder.encode(text, "UTF-8"))));
+                + "?text=" + URLEncoder.encode(text, "UTF-8"))));
             return "WhatsApp खोल रहा हूँ, भेजने का बटन आप दबाइए।";
         }
-
         if (has(s, "call", "कॉल")) {
             String num = s.replaceAll("[^0-9+]", "");
             if (num.length() < 10) return "नंबर बोलिए, जैसे: call 9876543210";
             go(new Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + num)));
             return "डायलर खोल रहा हूँ, हरा बटन आप दबाइए।";
         }
-
         String[] p = raw.trim().split("\\s+", 2);
         if (p.length == 2) {
             String w = p[0].toLowerCase(Locale.ROOT);
             String q = URLEncoder.encode(p[1], "UTF-8");
             if (w.matches("install|download|uninstall|delete|इंस्टॉल|डाउनलोड|डिलीट|अनइंस्टॉल")) {
                 go(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://play.google.com/store/search?q=" + q + "&c=apps")));
+                    Uri.parse("https://play.google.com/store/search?q=" + q + "&c=apps")));
                 return "प्ले स्टोर खोल रहा हूँ: " + p[1];
             }
             if (w.matches("play|गाना|गाने")) {
                 String id = pehla(p[1]);
                 if (id != null) {
                     go(new Intent(Intent.ACTION_VIEW,
-                         
+                        Uri.parse("https://www.youtube.com/watch?v=" + id)));
+                    return "चला रहा हूँ: " + p[1];
+                }
+                go(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://www.youtube.com/results?search_query=" + q)));
+                return "यूट्यूब पर खोज रहा हूँ: " + p[1];
+            }
+        }
+        if (has(s, "open", "kholo", "khol", "खोल", "start")) {
+            StringBuilder sb = new StringBuilder();
+            for (String t : s.split("\\s+")) if (!REM.contains(t)) sb.append(t).append(" ");
+            String name = sb.toString().trim();
+            for (String[] a : AL) name = name.replace(a[0], a[1]);
+            PackageManager pm = getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo ri : pm.queryIntentActivities(main, 0)) {
+                String label = ri.loadLabel(pm).toString().toLowerCase(Locale.ROOT);
+                if (!name.isEmpty() && (label.contains(name)
+                        || ri.activityInfo.packageName.toLowerCase(Locale.ROOT).contains(name))) {
+                    Intent li = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
+                    if (li != null) {
+                        go(li);
+                        return label + " खोल रहा हूँ।";
+                    }
+                }
+            }
+            return "यह ऐप नहीं मिला: " + name;
+        }
+        return gemini(raw);
+    }
+                }
+            if (w.matches("search|खोजो|सर्च")) {
+                go(new Intent(Intent.ACTION_VIEW,
+                    Uri.parse("https://www.google.com/search?q=" + q)));
+                return "गूगल पर खोज रहा हूँ: " + p[1];
+            }
+        }
+        if (has(s, "open", "kholo", "khol", "खोल", "start")) {
+            StringBuilder sb = new StringBuilder();
+            for (String t : s.split("\\s+")) if (!REM.contains(t)) sb.append(t).append(" ");
+            String name = sb.toString().trim();
+            for (String[] a : AL) name = name.replace(a[0], a[1]);
+            PackageManager pm = getPackageManager();
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (ResolveInfo ri : pm.queryIntentActivities(main, 0)) {
+                String label = ri.loadLabel(pm).toString().toLowerCase(Locale.ROOT);
+                if (!name.isEmpty() && (label.contains(name)
+                        || ri.activityInfo.packageName.toLowerCase(Locale.ROOT).contains(name))) {
+                    Intent li = pm.getLaunchIntentForPackage(ri.activityInfo.packageName);
+                    if (li != null) {
+                        go(li);
+                        return label + " खोल रहा हूँ।";
+                    }
+                }
+            }
+            return "यह ऐप नहीं मिला: " + name;
+        }
+        return gemini(raw);
+    }
+}
+```[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
+
+### क्या करना है:
+1. **भाग 6** में `play|गाना|गाने` वाला ब्लॉक बंद होने के ठीक बाद (`}`) ऊपर दिया गया `search|खोजो|सर्च` से लेकर आखिर के `}` तक का हिस्सा रखें[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)।
+2. पूरे कोड (`भाग 1` से `भाग 6` तक) को क्रम से जोड़कर `MainActivity.java` में सेव करें।
+3. GitHub पर अपलोड/कमिट करके **Actions** में build चलाएं।
