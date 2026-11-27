@@ -500,4 +500,4 @@ public class MainActivity extends Activity {
             return "यह ऐप नहीं मिला: " + name;
         }
         }
-
+}
