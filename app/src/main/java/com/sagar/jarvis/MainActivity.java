@@ -499,9 +499,9 @@ public class MainActivity extends Activity {
             }
             return "यह ऐप नहीं मिला: " + name;
         }
-        return gemini(raw);
-                }
-            if (w.matches("search|खोजो|सर्च")) {
+     return gemini(raw);              }
+      }  
+    if (w.matches("search|खोजो|सर्च")) {
                 go(new Intent(Intent.ACTION_VIEW,
                     Uri.parse("https://www.google.com/search?q=" + q)));
                 return "गूगल पर खोज रहा हूँ: " + p[1];
@@ -532,3 +532,5 @@ public class MainActivity extends Activity {
 }
 
 }
+
+
