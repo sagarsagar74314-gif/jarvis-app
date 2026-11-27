@@ -506,7 +506,6 @@ public class MainActivity extends Activity {
                     Uri.parse("https://www.google.com/search?q=" + q)));
                 return "गूगल पर खोज रहा हूँ: " + p[1];
             }
-        }
         if (has(s, "open", "kholo", "khol", "खोल", "start")) {
             StringBuilder sb = new StringBuilder();
             for (String t : s.split("\\s+")) if (!REM.contains(t)) sb.append(t).append(" ");
