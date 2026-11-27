@@ -530,6 +530,7 @@ public class MainActivity extends Activity {
         }
         return gemini(raw);
     }
+2
 }
 ```[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
 
