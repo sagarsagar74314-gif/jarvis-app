@@ -500,7 +500,6 @@ public class MainActivity extends Activity {
             return "यह ऐप नहीं मिला: " + name;
         }
         return gemini(raw);
-    }
                 }
             if (w.matches("search|खोजो|सर्च")) {
                 go(new Intent(Intent.ACTION_VIEW,
@@ -530,6 +529,7 @@ public class MainActivity extends Activity {
         }
         return gemini(raw);
     }
+}
 }
 
 }
