@@ -530,11 +530,6 @@ public class MainActivity extends Activity {
         }
         return gemini(raw);
     }
-1
 }
-    }```[span_2](start_span)[span_2](end_span)[span_3](start_span)[span_3](end_span)
 
-### क्या करना है:
-1. **भाग 6** में `play|गाना|गाने` वाला ब्लॉक बंद होने के ठीक बाद (`}`) ऊपर दिया गया `search|खोजो|सर्च` से लेकर आखिर के `}` तक का हिस्सा रखें[span_4](start_span)[span_4](end_span)[span_5](start_span)[span_5](end_span)।
-2. पूरे कोड (`भाग 1` से `भाग 6` तक) को क्रम से जोड़कर `MainActivity.java` में सेव करें।
-3. GitHub पर अपलोड/कमिट करके **Actions** में build चलाएं।
+}
