@@ -171,13 +171,18 @@ public class JarvisActivity extends MainActivity {
         }
     }
 
-    @Override
+        @Override
     void karo(String raw) {
         st("THINKING");
         super.karo(raw);
         orb.postDelayed(() -> {
             if (cur.equals("THINKING")) st("IDLE");
         }, 40000);
+        String c = getIntent().getStringExtra("cmd");
+        if (c != null && c.equals(raw)) {
+            getIntent().removeExtra("cmd");
+            orb.postDelayed(() -> moveTaskToBack(true), 3500);
+        }
     }
 
     String doPending(String p, String a) throws Exception {
