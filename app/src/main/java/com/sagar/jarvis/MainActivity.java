@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
 
     static final List<String> REM = Arrays.asList("kholo", "khol", "open",
             "खोलो", "खोल", "चालू", "start", "karo", "करो", "app", "ऐप", "को");
-    static final String[][] AL = {{"यूट्यूब", "youtube"}, {"व्हाट्सएप", "whatsapp"},
+        static final String[][] AL = {{"यूट्यूब", "youtube"}, {"युटुब", "youtube"}, {"यू ट्यूब", "youtube"}, {"व्हाट्सएप", "whatsapp"}, {"वॉट्सऐप", "whatsapp"}, {"व्हाट्सऐप", "whatsapp"},
             {"इंस्टाग्राम", "instagram"}, {"फेसबुक", "facebook"}, {"क्रोम", "chrome"},
             {"कैमरा", "camera"}, {"सेटिंग", "settings"}, {"कैलकुलेटर", "calculator"},
             {"जीमेल", "gmail"}, {"मैप", "maps"}, {"टेलीग्राम", "telegram"}};
