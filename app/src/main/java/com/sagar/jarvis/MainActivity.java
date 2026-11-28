@@ -380,9 +380,10 @@ public class MainActivity extends Activity {
     String lastErr = "";
     
 String gcall(String model, String key, String body) throws Exception {
-    HttpURLConnection c = (HttpURLConnection) new URL(
-            "https://generativelanguage.googleapis.com/v1beta/models/" + model
-            + ":generateContent?key=" + key).openConnection();
+            HttpURLConnection c = (HttpURLConnection) new URL(
+                "https://generativelanguage.googleapis.com/v1beta/models/" + model
+                + ":generateContent").openConnection();
+        c.setRequestProperty("x-goog-api-key", key);
     c.setConnectTimeout(12000);
     c.setReadTimeout(25000);
     c.setRequestMethod("POST");
