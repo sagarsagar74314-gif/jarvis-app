@@ -1,10 +1,14 @@
 package com.sagar.jarvis;
 
 import android.Manifest;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -16,6 +20,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class JarvisActivity extends MainActivity {
     JarvisOrb orb;
@@ -23,6 +29,8 @@ public class JarvisActivity extends MainActivity {
     SpeechRecognizer sr;
     boolean listening = false;
     String cur = "IDLE";
+    String pending = null;
+    String pendArg = "";
 
     int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
@@ -115,6 +123,52 @@ public class JarvisActivity extends MainActivity {
             @Override public void onDone(String id) { st("IDLE"); }
             @Override public void onError(String id) { st("IDLE"); }
         });
+
+        startOrb(false);
+        String c0 = getIntent().getStringExtra("cmd");
+        if (c0 != null) karo(c0);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String c = i.getStringExtra("cmd");
+        if (c != null) karo(c);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        JarvisService.pause(true);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        JarvisService.pause(false);
+    }
+
+    void startOrb(boolean verbose) {
+        if (!Settings.canDrawOverlays(this)) {
+            if (verbose) {
+                out.setText("'दूसरे ऐप के ऊपर दिखाएँ' की इजाज़त दीजिए। Settings खुल रही है।");
+                startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.parse("package:" + getPackageName())));
+            }
+            return;
+        }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                != PackageManager.PERMISSION_GRANTED) {
+            if (verbose)
+                requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 8);
+            return;
+        }
+        try {
+            startForegroundService(new Intent(this, JarvisService.class));
+        } catch (Exception e) {
+            if (verbose) out.setText("गोला चालू नहीं हो पाया: " + e.getMessage());
+        }
     }
 
     @Override
@@ -125,15 +179,126 @@ public class JarvisActivity extends MainActivity {
             if (cur.equals("THINKING")) st("IDLE");
         }, 40000);
     }
+
+    String doPending(String p, String a) throws Exception {
+        if (p.equals("wa")) {
+            String[] x = a.split("\\|", 2);
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/91" + x[0]
+                    + "?text=" + java.net.URLEncoder.encode(x.length > 1 ? x[1] : "", "UTF-8")));
+            i.setPackage("com.whatsapp");
+            go(i);
+            if (JarvisAccess.inst == null)
+                return "WhatsApp खुल गई। भेजने का बटन आप दबाइए (या कहिए: accessibility)।";
+            Thread.sleep(4500);
+            boolean ok = JarvisAccess.click("send") || JarvisAccess.click("भेजें")
+                    || JarvisAccess.click("भेजो");
+            return ok ? "मैसेज भेज दिया।"
+                    : "WhatsApp खुल गई, पर भेजने का बटन नहीं मिला। आप दबा दीजिए।";
+        }
+        runOnUiThread(() -> moveTaskToBack(true));
+        Thread.sleep(1300);
+        if (JarvisAccess.inst == null)
+            return "पहले Accessibility चालू कीजिए। कहिए: accessibility";
+        if (p.equals("click"))
+            return JarvisAccess.click(a) ? "दबा दिया: " + a : "स्क्रीन पर '" + a + "' नहीं दिखा।";
+        if (p.equals("paste"))
+            return JarvisAccess.paste() ? "चिपका दिया।"
+                    : "कोई लिखने वाला खाना चुना हुआ नहीं मिला। पहले उसमें टैप कीजिए।";
+        if (p.equals("back")) {
+            JarvisAccess.back();
+            return "पीछे गया।";
+        }
+        return "";
+    }
+
     @Override
     String jawab(String raw, String s) throws Exception {
         String s2 = s.replace("ओपन", "open").replace("ओपेन", "open");
+
+        if (pending != null) {
+            String p = pending;
+            String a = pendArg;
+            pending = null;
+            if (has(s2, "haan", "han", "yes", "हाँ", "हां", "ठीक है", "कर दो", "kar do"))
+                return doPending(p, a);
+            return "ठीक है, रद्द कर दिया।";
+        }
+
+        if (has(s2, "orb on", "गोला चालू", "ओर्ब चालू", "orb chalu")) {
+            runOnUiThread(() -> startOrb(true));
+            return "गोला चालू कर रहा हूँ।";
+        }
+        if (has(s2, "orb off", "orb band", "गोला बंद", "ओर्ब बंद")) {
+            stopService(new Intent(this, JarvisService.class));
+            return "गोला बंद कर दिया।";
+        }
+        if (has(s2, "notification access", "नोटिफिकेशन एक्सेस")) {
+            go(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"));
+            return "Settings खुल रही है, उसमें Jarvis को चालू कीजिए।";
+        }
+        if (has(s2, "accessibility", "एक्सेसिबिलिटी")) {
+            go(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            return "Settings खुल रही है, उसमें Jarvis ढूँढकर चालू कीजिए।";
+        }
+
+        if (has(s2, "message padho", "messages padho", "msg padho", "मैसेज पढ",
+                "संदेश पढ", "notification padho", "नोटिफिकेशन पढ")) {
+            synchronized (JarvisNotif.MSGS) {
+                if (JarvisNotif.MSGS.isEmpty())
+                    return "कोई मैसेज नहीं मिला। पहली बार है तो कहिए: notification access";
+                StringBuilder sb = new StringBuilder();
+                int from = Math.max(0, JarvisNotif.MSGS.size() - 5);
+                for (int i = JarvisNotif.MSGS.size() - 1; i >= from; i--)
+                    sb.append(JarvisNotif.MSGS.get(i)).append("\n");
+                return sb.toString().trim();
+            }
+        }
+
+        Matcher nm = Pattern.compile("\\d{10}").matcher(s2.replace(" ", ""));
+        if (nm.find() && has(s2, "whatsapp", "व्हाट्सएप", "message", "मैसेज", "bhejo", "भेजो")) {
+            String num = nm.group();
+            String text = raw.replaceAll("(?i)whatsapp|व्हाट्सएप|message|मैसेज|bhejo|भेजो|send", "")
+                    .replaceAll("\\d[\\d ]{8,}\\d", "").trim();
+            pending = "wa";
+            pendArg = num + "|" + text;
+            return "WhatsApp पर " + num + " को भेजूँ: \"" + text + "\" ? हाँ या नहीं बोलिए।";
+        }
+
+        Matcher cm = Pattern.compile("^(tap|click|press|दबाओ|क्लिक)\\s+(.+)$").matcher(s2);
+        if (cm.find()) {
+            String label = cm.group(2).trim();
+            if (has(label, "send", "share", "post", "publish", "delete", "remove",
+                    "भेज", "शेयर", "पोस्ट", "डिलीट", "हटा")) {
+                pending = "click";
+                pendArg = label;
+                return "पक्का दबाऊँ: \"" + label + "\" ? हाँ या नहीं बोलिए।";
+            }
+            return doPending("click", label);
+        }
+        if (s2.equals("paste") || has(s2, "चिपका")) return doPending("paste", "");
+        if (s2.equals("back") || has(s2, "पीछे जाओ")) return doPending("back", "");
+
+        if (s2.startsWith("caption ") || s2.startsWith("कैप्शन ")) {
+            String topic = raw.trim().split("\\s+", 2)[1];
+            String t = gemini("Instagram पोस्ट के लिए इस विषय पर 1 छोटा आकर्षक कैप्शन और "
+                    + "15 लोकप्रिय हैशटैग दो। सिर्फ़ कैप्शन और हैशटैग लिखो, और कुछ नहीं। विषय: "
+                    + topic).replace("*", "");
+            if (t.startsWith("Gemini") || t.startsWith("पहले") || t.startsWith("अभी")) return t;
+            final String ft = t;
+            runOnUiThread(() -> {
+                ClipboardManager cb = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                cb.setPrimaryClip(ClipData.newPlainText("jarvis", ft));
+            });
+            return t + "\n\n(कॉपी हो गया। किसी भी बॉक्स में टैप करके 'paste' बोलिए।)";
+        }
+
         if (s2.contains("आवाज") && !has(s2, "volume", "वॉल्यूम", "बढ़ा", "कम",
                 "घटा", "ज्यादा", "ज़्यादा", "up", "down", "increase", "decrease")) {
             return gemini(raw);
         }
         return super.jawab(raw, s2);
     }
+
     Intent speechIntent() {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -211,11 +376,13 @@ public class JarvisActivity extends MainActivity {
     @Override
     public void onRequestPermissionsResult(int rc, String[] p, int[] g) {
         super.onRequestPermissionsResult(rc, p, g);
+        boolean ok = g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED;
         if (rc == 7) {
-            if (g.length > 0 && g[0] == PackageManager.PERMISSION_GRANTED) toggleMic();
+            if (ok) toggleMic();
             else out.setText("माइक की इजाज़त नहीं मिली। Settings → Apps → Jarvis → "
                     + "Permissions में Microphone चालू कीजिए।");
         }
+        if (rc == 8 && ok) startOrb(true);
     }
 
     @Override
@@ -223,4 +390,4 @@ public class JarvisActivity extends MainActivity {
         if (sr != null) sr.destroy();
         super.onDestroy();
     }
-    }
+}
