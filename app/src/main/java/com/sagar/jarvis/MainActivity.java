@@ -461,11 +461,14 @@ String jawab(String raw, String s) throws Exception {
 }
 
 String jawabPurana(String raw, String s) throws Exception {
-        if (s.startsWith("key ")) {
-            getSharedPreferences("j", MODE_PRIVATE).edit()
-                    .putString("gk", raw.trim().split("\\s+", 2)[1].trim()).apply();
-            return "Gemini key सेव हो गई।";
-        }
+                if (s.startsWith("key ")) {
+            String nk = raw.trim().split("\\s+", 2)[1].replaceAll("[^A-Za-z0-9._\\-]", "");
+            getSharedPreferences("j", MODE_PRIVATE).edit().putString("gk", nk).apply();
+            String t = gemini("ok कहो");
+            if (t.startsWith("Gemini से जवाब नहीं मिला"))
+                return "key सेव हुई, पर जाँच में फेल: " + t;
+            return "key सही है, चल गई। जवाब: " + t;
+                }
         if (s.startsWith("calculate ") || s.startsWith("calc ") || s.startsWith("हिसाब"))
             return hisab(s);
         if (s.startsWith("todo")) return todo(raw);
