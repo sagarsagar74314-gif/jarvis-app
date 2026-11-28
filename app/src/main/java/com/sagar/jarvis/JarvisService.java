@@ -197,7 +197,7 @@ public class JarvisService extends Service {
     }
 
     void send(String cmd) {
-        Intent i = new Intent(this, JarvisActivity.class);
+    Intent i = new Intent(this, JarvisQuick.class);
         i.putExtra("cmd", cmd);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(i);
