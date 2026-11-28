@@ -342,7 +342,7 @@ public class MainActivity extends Activity {
         return "नोट सेव हो गया।";
     }
 
-    String gemini(String q) throws Exception {
+    String geminiPurana(String q) throws Exception {
         String key = getSharedPreferences("j", MODE_PRIVATE).getString("gk", "");
         if (key.isEmpty()) return "पहले Gemini key डालिए। लिखिए: key आपकी-key";
         hist.add(new String[]{"user", q});
@@ -377,7 +377,78 @@ public class MainActivity extends Activity {
         return "अभी Gemini व्यस्त है, थोड़ी देर बाद फिर कोशिश कीजिए।";
     }
 
-    String jawab(String raw, String s) throws Exception {
+    String lastErr = "";
+    
+String gcall(String model, String key, String body) throws Exception {
+    HttpURLConnection c = (HttpURLConnection) new URL(
+            "https://generativelanguage.googleapis.com/v1beta/models/" + model
+            + ":generateContent?key=" + key).openConnection();
+    c.setConnectTimeout(12000);
+    c.setReadTimeout(25000);
+    c.setRequestMethod("POST");
+    c.setDoOutput(true);
+    c.setRequestProperty("Content-Type", "application/json");
+    c.getOutputStream().write(body.getBytes("UTF-8"));
+    int code = c.getResponseCode();
+    java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+    BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+    StringBuilder sb = new StringBuilder();
+    String l;
+    while ((l = br.readLine()) != null) sb.append(l).append("\n");
+    if (code >= 400) throw new Exception("HTTP " + code + " " + sb.toString().replaceAll("\\s+", " "));
+    return sb.toString();
+}
+
+String gemini(String q) throws Exception {
+    String key = getSharedPreferences("j", MODE_PRIVATE).getString("gk", "")
+            .replace("\"", "").trim();
+    if (key.isEmpty()) return "पहले Gemini key डालिए। लिखिए: key आपकी-key";
+    lastErr = "";
+    hist.add(new String[]{"user", q});
+    JSONArray cs = new JSONArray();
+    int st = Math.max(0, hist.size() - 7);
+    if (st % 2 == 1) st++;
+    for (int i = st; i < hist.size(); i++) {
+        JSONObject c = new JSONObject();
+        c.put("role", hist.get(i)[0]);
+        c.put("parts", new JSONArray().put(new JSONObject().put("text", hist.get(i)[1])));
+        cs.put(c);
+    }
+    JSONObject body = new JSONObject();
+    body.put("system_instruction", new JSONObject().put("parts",
+            new JSONArray().put(new JSONObject().put("text", "छोटा जवाब हिंदी में दो।"))));
+    body.put("contents", cs);
+    for (String m : new String[]{"gemini-flash-latest", "gemini-flash-lite-latest",
+            "gemini-3.5-flash", "gemini-3.6-flash"}) {
+        try {
+            String x = gcall(m, key, body.toString());
+            String t = new JSONObject(x).getJSONArray("candidates").getJSONObject(0)
+                    .getJSONObject("content").getJSONArray("parts")
+                    .getJSONObject(0).getString("text");
+            hist.add(new String[]{"model", t});
+            return t;
+        } catch (Exception e) {
+            if (lastErr.isEmpty()) {
+                lastErr = String.valueOf(e.getMessage()).replace(key, "••••");
+                if (lastErr.length() > 220) lastErr = lastErr.substring(0, 220);
+            }
+            Thread.sleep(1000);
+        }
+    }
+    hist.remove(hist.size() - 1);
+    return "Gemini से जवाब नहीं मिला। वजह: " + lastErr;
+}
+
+String jawab(String raw, String s) throws Exception {
+    if (has(s, "app", "application", "ऐप", "एप") && has(s, "kitn", "कितन", "total", "count")) {
+        PackageManager pm = getPackageManager();
+        Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        return "फ़ोन में कुल " + pm.queryIntentActivities(main, 0).size() + " ऐप हैं।";
+    }
+    return jawabPurana(raw, s);
+}
+
+String jawabPurana(String raw, String s) throws Exception {
         if (s.startsWith("key ")) {
             getSharedPreferences("j", MODE_PRIVATE).edit()
                     .putString("gk", raw.trim().split("\\s+", 2)[1].trim()).apply();
