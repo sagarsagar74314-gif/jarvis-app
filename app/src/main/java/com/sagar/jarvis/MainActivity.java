@@ -380,24 +380,31 @@ public class MainActivity extends Activity {
     String lastErr = "";
     
 String gcall(String model, String key, String body) throws Exception {
-            HttpURLConnection c = (HttpURLConnection) new URL(
-                "https://generativelanguage.googleapis.com/v1beta/models/" + model
-                + ":generateContent").openConnection();
-        c.setRequestProperty("x-goog-api-key", key);
-    c.setConnectTimeout(12000);
-    c.setReadTimeout(25000);
-    c.setRequestMethod("POST");
-    c.setDoOutput(true);
-    c.setRequestProperty("Content-Type", "application/json");
-    c.getOutputStream().write(body.getBytes("UTF-8"));
-    int code = c.getResponseCode();
-    java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
-    BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
-    StringBuilder sb = new StringBuilder();
-    String l;
-    while ((l = br.readLine()) != null) sb.append(l).append("\n");
-    if (code >= 400) throw new Exception("HTTP " + code + " " + sb.toString().replaceAll("\\s+", " "));
-    return sb.toString();
+    String base = "https://generativelanguage.googleapis.com/v1beta/models/"
+            + model + ":generateContent";
+    Exception last = null;
+    for (int t = 0; t < 2; t++) {
+        HttpURLConnection c = (HttpURLConnection) new URL(
+                t == 0 ? base + "?key=" + key : base).openConnection();
+        if (t == 1) c.setRequestProperty("x-goog-api-key", key);
+        c.setConnectTimeout(12000);
+        c.setReadTimeout(25000);
+        c.setRequestMethod("POST");
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "application/json");
+        c.getOutputStream().write(body.getBytes("UTF-8"));
+        int code = c.getResponseCode();
+        java.io.InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+        StringBuilder sb = new StringBuilder();
+        String l;
+        while ((l = br.readLine()) != null) sb.append(l).append("\n");
+        if (code < 400) return sb.toString();
+        last = new Exception("HTTP " + code + " "
+                + sb.toString().replaceAll("\\s+", " "));
+        if (code != 401 && code != 400 && code != 403) break;
+    }
+    throw last;
 }
 
 String gemini(String q) throws Exception {
