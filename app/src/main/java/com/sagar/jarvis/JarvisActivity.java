@@ -225,6 +225,14 @@ public class JarvisActivity extends MainActivity {
             return "key की लंबाई " + k.length() + ", शुरू के 4 अक्षर: "
                     + k.substring(0, Math.min(4, k.length()))
                     + ", आखिरी 3: " + k.substring(Math.max(0, k.length() - 3));
+        if (has(s2, "reel", "reels", "रील", "रील्स", "shorts", "शॉर्ट्स", "शॉर्ट")) {
+            if (has(s2, "instagram", "इंस्टाग्राम", "insta")) {
+                go(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.instagram.com/reels/")));
+                return "इंस्टाग्राम रील्स खोल रहा हूँ।";
+            }
+            go(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/shorts")));
+            return "यूट्यूब शॉर्ट्स खोल रहा हूँ।";
+        }   
         }
         if (pending != null) {
             String p = pending;
