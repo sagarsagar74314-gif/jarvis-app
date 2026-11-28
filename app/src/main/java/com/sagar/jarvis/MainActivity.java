@@ -445,6 +445,17 @@ String jawab(String raw, String s) throws Exception {
         Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         return "फ़ोन में कुल " + pm.queryIntentActivities(main, 0).size() + " ऐप हैं।";
     }
+      if (has(s, "lagao", "chalao", "sunao", "लगाओ", "चलाओ", "सुनाओ")
+            && !has(s, "torch", "टॉर्च", "flashlight", "फ्लैशलाइट", "alarm", "अलार्म")) {
+        List<String> stop = Arrays.asList("mere", "liye", "song", "gaana", "gana",
+                "गाना", "गाने", "youtube", "यूट्यूब", "per", "par", "pe", "पर",
+                "lagao", "chalao", "sunao", "लगाओ", "चलाओ", "सुनाओ", "play",
+                "kar", "do", "दो", "करो");
+        StringBuilder gs = new StringBuilder();
+        for (String t : s.split("\\s+")) if (!stop.contains(t)) gs.append(t).append(" ");
+        String gname = gs.toString().trim();
+        if (!gname.isEmpty()) return jawabPurana("play " + gname, "play " + gname);
+      }
     return jawabPurana(raw, s);
 }
 
