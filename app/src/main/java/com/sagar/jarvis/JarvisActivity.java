@@ -214,7 +214,13 @@ public class JarvisActivity extends MainActivity {
     @Override
     String jawab(String raw, String s) throws Exception {
         String s2 = s.replace("ओपन", "open").replace("ओपेन", "open");
-
+        if (s2.equals("keycheck") || s2.equals("key check")) {
+            String k = getSharedPreferences("j", MODE_PRIVATE).getString("gk", "");
+            if (k.isEmpty()) return "कोई key सेव नहीं है।";
+            return "key की लंबाई " + k.length() + ", शुरू के 4 अक्षर: "
+                    + k.substring(0, Math.min(4, k.length()))
+                    + ", आखिरी 3: " + k.substring(Math.max(0, k.length() - 3));
+        }
         if (pending != null) {
             String p = pending;
             String a = pendArg;
