@@ -125,7 +125,15 @@ public class JarvisActivity extends MainActivity {
             if (cur.equals("THINKING")) st("IDLE");
         }, 40000);
     }
-
+    @Override
+    String jawab(String raw, String s) throws Exception {
+        String s2 = s.replace("ओपन", "open").replace("ओपेन", "open");
+        if (s2.contains("आवाज") && !has(s2, "volume", "वॉल्यूम", "बढ़ा", "कम",
+                "घटा", "ज्यादा", "ज़्यादा", "up", "down", "increase", "decrease")) {
+            return gemini(raw);
+        }
+        return super.jawab(raw, s2);
+    }
     Intent speechIntent() {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
