@@ -14,6 +14,7 @@ public class JarvisOrb extends View {
     private float a = 0f;
     private float level = 0f;
 
+      public boolean hideWhenIdle = false;
     public JarvisOrb(Context c) {
         super(c);
         p.setStyle(Paint.Style.STROKE);
@@ -39,6 +40,7 @@ public class JarvisOrb extends View {
     }
 
     @Override
+       if (hideWhenIdle && state.equals("IDLE")) return;
     protected void onDraw(Canvas c) {
         float w = getWidth();
         float h = getHeight();
