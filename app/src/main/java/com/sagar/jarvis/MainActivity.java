@@ -223,7 +223,7 @@ public class MainActivity extends Activity {
             String h = http("https://www.youtube.com/results?search_query="
                     + URLEncoder.encode(q, "UTF-8"), null);
             Matcher m = Pattern.compile("\"videoId\":\"([\\w-]{11})\"").matcher(h);
-            if (m.find()) return m.group(1);
+            Matcher m = Pattern.compile("\"videoRenderer\":\\{\"videoId\":\"([\\w-]{11})\"").matcher(h);
         } catch (Exception e) {
             // खोज वाला पेज खुलेगा
         }
