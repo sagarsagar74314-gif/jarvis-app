@@ -254,7 +254,27 @@ public class JarvisActivity extends MainActivity {
             go(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/shorts")));
             return "यूट्यूब शॉर्ट्स खोल रहा हूँ।";
         }   
-        }
+            String t2 = s2.trim();
+        if (t2.equals("home") || t2.equals("होम") || has(t2, "होम स्क्रीन", "home screen"))
+            return act("home", "");
+        if (has(t2, "recent apps", "recents", "रीसेंट"))
+            return act("recents", "");
+        if (has(t2, "notifications kholo", "notification kholo", "नोटिफिकेशन खोल"))
+            return act("notif", "");
+        if (has(t2, "quick settings", "क्विक सेटिंग"))
+            return act("quick", "");
+        if (has(t2, "screenshot", "स्क्रीनशॉट"))
+            return act("shot", "");
+        if (has(t2, "lock screen", "screen lock", "स्क्रीन लॉक", "फोन लॉक"))
+            return act("lock", "");
+        if (has(t2, "scroll down", "नीचे स्क्रॉल", "स्क्रॉल डाउन"))
+            return act("sdown", "");
+        if (has(t2, "scroll up", "ऊपर स्क्रॉल", "स्क्रॉल अप"))
+            return act("sup", "");
+        if (t2.startsWith("swipe "))
+            return act("swipe", t2.substring(6).trim());
+        if (t2.startsWith("type ") || t2.startsWith("लिखो "))
+            return act("type", raw.trim().split("\\s+", 2)[1]);
         if (pending != null) {
             String p = pending;
             String a = pendArg;
