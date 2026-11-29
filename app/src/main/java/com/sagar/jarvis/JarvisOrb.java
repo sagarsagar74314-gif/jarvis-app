@@ -40,8 +40,8 @@ public class JarvisOrb extends View {
     }
 
     @Override
-    if (hideWhenIdle && state.equals("IDLE")) return;
     protected void onDraw(Canvas c) {
+        if (hideWhenIdle && state.equals("IDLE")) return;
         float w = getWidth();
         float h = getHeight();
         float cx = w / 2f;
