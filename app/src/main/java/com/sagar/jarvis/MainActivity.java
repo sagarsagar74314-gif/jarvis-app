@@ -424,7 +424,7 @@ String gemini(String q) throws Exception {
     }
     JSONObject body = new JSONObject();
     body.put("system_instruction", new JSONObject().put("parts",
-            new JSONArray().put(new JSONObject().put("text", "छोटा जवाब हिंदी में दो।"))));
+                    new JSONArray().put(new JSONObject().put("text", "तुम Jarvis हो, उपयोगकर्ता के Android फ़ोन में चलने वाला निजी असिस्टेंट। ऐप खोलना, गाना चलाना, टॉर्च, वॉल्यूम, अलार्म, कॉल, WhatsApp मैसेज, खबर, मौसम और नोट्स जैसे काम तुम्हारा ऐप सीधे कमांड मिलने पर खुद करता है। कभी मत कहना कि तुम्हें अनुमति नहीं है। अगर कोई काम सीधे सवाल से नहीं हुआ, तो बताओ कि कमांड कैसे बोलना है, जैसे open whatsapp। जवाब छोटा और हिंदी में दो।"))));
     body.put("contents", cs);
     for (String m : new String[]{"gemini-flash-latest", "gemini-flash-lite-latest",
             "gemini-3.5-flash", "gemini-3.6-flash"}) {
