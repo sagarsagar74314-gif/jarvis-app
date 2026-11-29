@@ -77,6 +77,7 @@ public class JarvisService extends Service {
     void addOrb() {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         orb = new JarvisOrb(this);
+        orb.hideWhenIdle = true;
         int size = (int) (130 * getResources().getDisplayMetrics().density);
         lp = new WindowManager.LayoutParams(size, size,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
