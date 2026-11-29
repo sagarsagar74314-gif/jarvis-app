@@ -215,7 +215,28 @@ public class JarvisActivity extends MainActivity {
         }
         return "";
     }
-
+    String act(String what, String arg) throws Exception {
+        runOnUiThread(() -> moveTaskToBack(true));
+        Thread.sleep(1300);
+        if (JarvisAccess.inst == null)
+            return "पहले Accessibility चालू कीजिए। कहिए: accessibility";
+        boolean ok = false;
+        String done = "हो गया।";
+        switch (what) {
+            case "home": ok = JarvisAccess.home(); done = "होम स्क्रीन पर गया।"; break;
+            case "recents": ok = JarvisAccess.recents(); done = "रीसेंट ऐप्स खोले।"; break;
+            case "notif": ok = JarvisAccess.notifications(); done = "नोटिफिकेशन खोले।"; break;
+            case "quick": ok = JarvisAccess.quick(); done = "क्विक सेटिंग्स खोलीं।"; break;
+            case "shot": ok = JarvisAccess.shot(); done = "स्क्रीनशॉट ले लिया।"; break;
+            case "lock": ok = JarvisAccess.lock(); done = "स्क्रीन लॉक कर दी।"; break;
+            case "sdown": ok = JarvisAccess.scroll(true); done = "नीचे स्क्रॉल किया।"; break;
+            case "sup": ok = JarvisAccess.scroll(false); done = "ऊपर स्क्रॉल किया।"; break;
+            case "swipe": ok = JarvisAccess.swipe(arg); done = "स्वाइप किया: " + arg; break;
+            case "type": ok = JarvisAccess.type(arg); done = "लिख दिया।"; break;
+            default: break;
+        }
+        return ok ? done : "यह नहीं हो पाया। इस स्क्रीन पर यह काम मुमकिन नहीं या ऐप ने रोक रखा है।";
+    }
     @Override
     String jawab(String raw, String s) throws Exception {
         String s2 = s.replace("ओपन", "open").replace("ओपेन", "open");
