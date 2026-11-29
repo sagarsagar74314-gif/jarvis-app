@@ -16,37 +16,73 @@ import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
 import android.view.WindowManager;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.vosk.Model;
+import org.vosk.Recognizer;
+import org.vosk.android.SpeechService;
 
 public class JarvisService extends Service {
     static JarvisService inst;
     static boolean paused = false;
 
+    static final String MODEL_DIR = "vosk-model-small-en-us-0.15";
+    static final String[] MODEL_URLS = {
+            "https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip",
+            "https://huggingface.co/grimso/vosk-models/resolve/main/vosk-model-small-en-us-0.15.zip"
+    };
+
     WindowManager wm;
     JarvisOrb orb;
-    WindowManager.LayoutParams lp;
     SpeechRecognizer sr;
+    Model model;
+    Recognizer rec;
+    SpeechService ss;
     Handler h = new Handler(Looper.getMainLooper());
-    boolean awake = false;
     boolean alive = true;
-    final Runnable loopR = () -> listen();
+    boolean loading = false;
+    boolean cmdMode = false;
+    int cycle = 0;
 
     static void pause(boolean p) {
         paused = p;
-        if (inst == null) return;
-        inst.h.post(() -> {
-            if (inst == null) return;
-            if (p && inst.sr != null) inst.sr.cancel();
-            inst.again(p ? 1500 : 400);
+        final JarvisService s = inst;
+        if (s == null) return;
+        s.h.post(() -> {
+            if (p) {
+                s.stopWake();
+                if (s.sr != null) s.sr.cancel();
+                s.cmdMode = false;
+                s.show("IDLE");
+            } else {
+                s.cmdMode = false;
+                s.startWake();
+            }
         });
     }
 
-    void again(long d) {
-        h.removeCallbacks(loopR);
-        if (alive) h.postDelayed(loopR, d);
+    void show(String st) {
+        if (orb != null) orb.setState(st);
+    }
+
+    Notification build(String text) {
+        return new Notification.Builder(this, "jarvis")
+                .setContentTitle("Jarvis")
+                .setContentText(text)
+                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
+                .build();
+    }
+
+    void notif(String text) {
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).notify(1, build(text));
     }
 
     @Override
@@ -61,16 +97,12 @@ public class JarvisService extends Service {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         nm.createNotificationChannel(new NotificationChannel(
                 "jarvis", "Jarvis", NotificationManager.IMPORTANCE_LOW));
-        Notification n = new Notification.Builder(this, "jarvis")
-                .setContentTitle("Jarvis सुन रहा है")
-                .setContentText("\"Jarvis\" बोलिए या गोले पर टैप कीजिए")
-                .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                .build();
+        Notification n = build("\"Jarvis\" बोलिए");
         if (Build.VERSION.SDK_INT >= 30)
             startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
         else startForeground(1, n);
         if (orb == null) addOrb();
-        again(500);
+        h.postDelayed(this::startWake, 500);
         return START_STICKY;
     }
 
@@ -79,58 +111,178 @@ public class JarvisService extends Service {
         orb = new JarvisOrb(this);
         orb.hideWhenIdle = true;
         int size = (int) (130 * getResources().getDisplayMetrics().density);
-        lp = new WindowManager.LayoutParams(size, size,
+        WindowManager.LayoutParams lp = new WindowManager.LayoutParams(size, size,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                                    | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
-                    | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                        | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
                 PixelFormat.TRANSLUCENT);
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.x = 20;
         lp.y = 300;
-        orb.setOnTouchListener(new View.OnTouchListener() {
-            float dx, dy;
-            int sx, sy;
-            boolean moved;
-
-            @Override
-            public boolean onTouch(View v, MotionEvent e) {
-                switch (e.getAction()) {
-                    case MotionEvent.ACTION_DOWN:
-                        dx = e.getRawX();
-                        dy = e.getRawY();
-                        sx = lp.x;
-                        sy = lp.y;
-                        moved = false;
-                        return true;
-                    case MotionEvent.ACTION_MOVE:
-                        if (Math.abs(e.getRawX() - dx) > 15 || Math.abs(e.getRawY() - dy) > 15)
-                            moved = true;
-                        lp.x = sx + (int) (e.getRawX() - dx);
-                        lp.y = sy + (int) (e.getRawY() - dy);
-                        wm.updateViewLayout(orb, lp);
-                        return true;
-                    case MotionEvent.ACTION_UP:
-                        if (!moved) wake();
-                        return true;
-                }
-                return false;
-            }
-        });
         wm.addView(orb, lp);
     }
 
-    void wake() {
-        awake = true;
-        orb.setState("LISTENING");
-        if (sr != null) sr.cancel();
-        again(200);
+    void unzip(File zip, File dest) throws Exception {
+        String base = dest.getCanonicalPath();
+        try (ZipInputStream z = new ZipInputStream(new FileInputStream(zip))) {
+            ZipEntry e;
+            byte[] b = new byte[65536];
+            while ((e = z.getNextEntry()) != null) {
+                File f = new File(dest, e.getName());
+                if (!f.getCanonicalPath().startsWith(base)) continue;
+                if (e.isDirectory()) {
+                    f.mkdirs();
+                    continue;
+                }
+                f.getParentFile().mkdirs();
+                try (FileOutputStream o = new FileOutputStream(f)) {
+                    int n;
+                    while ((n = z.read(b)) > 0) o.write(b, 0, n);
+                }
+            }
+        }
     }
 
-    final RecognitionListener rl = new RecognitionListener() {
-        public void onReadyForSpeech(Bundle b) {
-            if (orb != null) orb.setState(awake ? "LISTENING" : "IDLE");
+    void prepareModel() {
+        if (loading) return;
+        loading = true;
+        notif("पहली बार: भाषा-मॉडल डाउनलोड हो रहा है (40 MB)");
+        new Thread(() -> {
+            try {
+                File root = new File(getFilesDir(), MODEL_DIR);
+                File mark = new File(getFilesDir(), "model.ok");
+                if (!mark.exists()) {
+                    File zip = new File(getFilesDir(), "m.zip");
+                    boolean ok = false;
+                    String err = "";
+                    for (String u : MODEL_URLS) {
+                        try {
+                            HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                            c.setConnectTimeout(15000);
+                            c.setReadTimeout(30000);
+                            try (InputStream in = c.getInputStream();
+                                 FileOutputStream o = new FileOutputStream(zip)) {
+                                byte[] b = new byte[65536];
+                                int n;
+                                while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                            }
+                            ok = true;
+                            break;
+                        } catch (Exception e) {
+                            err = String.valueOf(e.getMessage());
+                        }
+                    }
+                    if (!ok) throw new Exception(err);
+                    unzip(zip, getFilesDir());
+                    zip.delete();
+                    mark.createNewFile();
+                }
+                final Model m = new Model(root.getAbsolutePath());
+                h.post(() -> {
+                    model = m;
+                    loading = false;
+                    notif("\"Jarvis\" बोलिए");
+                    startWake();
+                });
+            } catch (Exception e) {
+                final String msg = String.valueOf(e.getMessage());
+                h.post(() -> {
+                    loading = false;
+                    notif("मॉडल नहीं मिला: " + msg);
+                    h.postDelayed(this::startWake, 20000);
+                });
+            }
+        }).start();
+    }
+
+    void startWake() {
+        if (!alive || paused || cmdMode || ss != null) return;
+        if (model == null) {
+            prepareModel();
+            return;
         }
+        try {
+            rec = new Recognizer(model, 16000.0f, "[\"jarvis\", \"[unk]\"]");
+            ss = new SpeechService(rec, 16000.0f);
+            ss.startListening(wakeL);
+            show("IDLE");
+        } catch (Exception e) {
+            stopWake();
+            h.postDelayed(this::startWake, 3000);
+        }
+    }
+
+    void stopWake() {
+        if (ss != null) {
+            try {
+                ss.stop();
+                ss.shutdown();
+            } catch (Exception e) {
+                // छोड़ दो
+            }
+            ss = null;
+        }
+        if (rec != null) {
+            try {
+                rec.close();
+            } catch (Exception e) {
+                // छोड़ दो
+            }
+            rec = null;
+        }
+    }
+
+    final org.vosk.android.RecognitionListener wakeL = new org.vosk.android.RecognitionListener() {
+        @Override public void onPartialResult(String s) { check(s); }
+        @Override public void onResult(String s) { check(s); }
+        @Override public void onFinalResult(String s) { check(s); }
+
+        @Override
+        public void onError(Exception e) {
+            stopWake();
+            h.postDelayed(JarvisService.this::startWake, 3000);
+        }
+
+        @Override public void onTimeout() { }
+    };
+
+    void check(String json) {
+        if (json != null && json.toLowerCase().contains("jarvis")) wake();
+    }
+
+    void wake() {
+        if (cmdMode || paused) return;
+        cmdMode = true;
+        h.post(() -> {
+            stopWake();
+            show("LISTENING");
+            listenCmd();
+        });
+    }
+
+    void listenCmd() {
+        final int my = ++cycle;
+        try {
+            if (sr == null) {
+                sr = SpeechRecognizer.createSpeechRecognizer(this);
+                sr.setRecognitionListener(cmdL);
+            }
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
+            sr.startListening(i);
+            h.postDelayed(() -> {
+                if (my == cycle && cmdMode) resumeWake();
+            }, 15000);
+        } catch (Exception e) {
+            resumeWake();
+        }
+    }
+
+    final RecognitionListener cmdL = new RecognitionListener() {
+        public void onReadyForSpeech(Bundle b) { }
         public void onBeginningOfSpeech() { }
         public void onRmsChanged(float r) {
             if (orb != null) orb.setLevel((r + 2f) / 12f);
@@ -141,65 +293,35 @@ public class JarvisService extends Service {
         public void onPartialResults(Bundle b) { }
 
         public void onError(int e) {
-            if (awake && (e == 7 || e == 6)) {
-                awake = false;
-                if (orb != null) orb.setState("IDLE");
-            }
-            again(e == 8 ? 3000 : 700);
+            cmdMode = false;
+            show("IDLE");
+            h.postDelayed(JarvisService.this::startWake, e == 8 ? 2500 : 600);
         }
 
         public void onResults(Bundle b) {
             ArrayList<String> l = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            if (l != null && !l.isEmpty()) handle(l.get(0));
-            again(awake ? 300 : 600);
+            if (l != null && !l.isEmpty()) {
+                show("THINKING");
+                send(l.get(0));
+                final int my = cycle;
+                h.postDelayed(() -> {
+                    if (my == cycle) resumeWake();
+                }, 9000);
+            } else {
+                resumeWake();
+            }
         }
     };
 
-    void listen() {
-        if (!alive) return;
-        if (paused) {
-            again(1500);
-            return;
-        }
-        try {
-            if (sr == null) {
-                sr = SpeechRecognizer.createSpeechRecognizer(this);
-                sr.setRecognitionListener(rl);
-            }
-            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN");
-            sr.startListening(i);
-        } catch (Exception e) {
-            again(3000);
-        }
-    }
-
-    void handle(String text) {
-        String s = text.toLowerCase();
-        boolean wake = s.contains("jarvis") || s.contains("जार्विस") || s.contains("जारविस")
-                || s.contains("जार्विश") || s.contains("जर्विस") || s.contains("जारवीस")
-                || s.contains("जार्वीस");
-        if (awake) {
-            awake = false;
-            send(text);
-            return;
-        }
-        if (wake) {
-            String cmd = text.replaceAll(
-                    "(?i)jarvis|जार्विस|जारविस|जार्विश|जर्विस|जारवीस|जार्वीस", "").trim();
-            if (cmd.length() > 2) {
-                send(cmd);
-            } else {
-                awake = true;
-                if (orb != null) orb.setState("LISTENING");
-            }
-        }
+    void resumeWake() {
+        if (sr != null) sr.cancel();
+        cmdMode = false;
+        show("IDLE");
+        startWake();
     }
 
     void send(String cmd) {
-    Intent i = new Intent(this, JarvisQuick.class);
+        Intent i = new Intent(this, JarvisQuick.class);
         i.putExtra("cmd", cmd);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         startActivity(i);
@@ -209,7 +331,12 @@ public class JarvisService extends Service {
     public void onDestroy() {
         alive = false;
         h.removeCallbacksAndMessages(null);
+        stopWake();
         if (sr != null) sr.destroy();
+        if (model != null) {
+            model.close();
+            model = null;
+        }
         if (orb != null && wm != null) {
             try {
                 wm.removeView(orb);
@@ -220,4 +347,4 @@ public class JarvisService extends Service {
         inst = null;
         super.onDestroy();
     }
-              }
+                          }
