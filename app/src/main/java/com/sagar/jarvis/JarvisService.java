@@ -204,6 +204,7 @@ public class JarvisService extends Service {
         }
         try {
             rec = new Recognizer(model, 16000.0f, "[\"jarvis\", \"[unk]\"]");
+            rec.setWords(true);
             ss = new SpeechService(rec, 16000.0f);
             ss.startListening(wakeL);
             show("IDLE");
@@ -234,7 +235,7 @@ public class JarvisService extends Service {
     }
 
     final org.vosk.android.RecognitionListener wakeL = new org.vosk.android.RecognitionListener() {
-        @Override public void onPartialResult(String s) { check(s); }
+        @Override public void onPartialResult(String s) { }
         @Override public void onResult(String s) { check(s); }
         @Override public void onFinalResult(String s) { check(s); }
 
@@ -247,9 +248,21 @@ public class JarvisService extends Service {
         @Override public void onTimeout() { }
     };
 
-    void check(String json) {
-        if (json != null && json.toLowerCase().contains("jarvis")) wake();
-    }
+        void check(String json) {
+        try {
+            org.json.JSONObject o = new org.json.JSONObject(json);
+            if (!"jarvis".equals(o.optString("text", "").trim())) return;
+            org.json.JSONArray a = o.optJSONArray("result");
+            double conf = 1.0;
+            if (a != null && a.length() > 0) conf = a.getJSONObject(0).optDouble("conf", 1.0);
+            android.media.AudioManager am =
+                    (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            double need = am.isMusicActive() ? 0.9 : 0.6;
+            if (conf >= need) wake();
+        } catch (Exception e) {
+            // छोड़ दो
+        }
+        }
 
     void wake() {
         if (cmdMode || paused) return;
