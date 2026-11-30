@@ -489,9 +489,9 @@ String jawabPurana(String raw, String s) throws Exception {
         if (has(s, "dollar", "डॉलर", "euro", "यूरो", "pound", "पाउंड")
                 && has(s, "rate", "bhav", "भाव", "रेट")) return bhav(s);
 
-        if (has(s, "time", "समय", "टाइम") && s.length() < 25)
+                if (has(s, "time", "समय", "टाइम", "बजे") && s.length() < 50)
             return "अभी समय है " + new SimpleDateFormat("hh:mm a", Locale.ENGLISH).format(new Date());
-        if (has(s, "date", "तारीख") && s.length() < 25 && !s.contains("update"))
+                if (has(s, "date", "तारीख") && s.length() < 50 && !s.contains("update"))
             return "आज की तारीख " + new SimpleDateFormat("dd-MM-yyyy", Locale.ENGLISH).format(new Date());
 
         if (has(s, "torch", "टॉर्च", "flashlight", "फ्लैशलाइट")) {
